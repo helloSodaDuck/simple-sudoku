@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Sudoku",
+    "slug": "sudoku-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.example.sudoku"
+    },
+    "android": {
+      "package": "com.example.sudoku",
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro"
+    }
+  }
+}
