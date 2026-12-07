@@ -39,7 +39,8 @@
 1. Push the project to GitHub, including `package-lock.json`.
 2. In the repo, go to **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Open the **Actions** tab and run "Deploy web version" (it also runs on every push).
-4. The site appears at `https://<your-username>.github.io/sudoku-app/`.
+4. The site appears at `https://<your-username>.github.io/<repo-name>/`, or at your custom domain if one is set
+   in Settings → Pages. The build detects which and sets the base path itself.
 
 Pages on a **private** repository needs a paid GitHub plan. On the free plan, make the repo public,
 or host on Expo instead: `npx expo export -p web`, then `eas deploy --prod`.

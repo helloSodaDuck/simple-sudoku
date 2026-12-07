@@ -32,10 +32,14 @@ jobs:
             npm install
             npx expo install --fix   # align versions with the Expo SDK
           fi
+      # Reads the Pages settings: base_path is "" with a custom (sub)domain,
+      # or "/<repo-name>" on <user>.github.io — so both addresses work automatically.
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Export web build
         run: npx expo export -p web
         env:
-          EXPO_BASE_URL: /${{ github.event.repository.name }}
+          EXPO_BASE_URL: ${{ steps.pages.outputs.base_path }}
       - name: Prepare for GitHub Pages
         run: |
           touch dist/.nojekyll          # keep the _expo folder (Jekyll would hide it)
