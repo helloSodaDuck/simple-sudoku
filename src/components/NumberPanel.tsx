@@ -46,9 +46,9 @@ export default function NumberPanel({ kind, active, onPick, remaining }: Props) 
             ]}
           >
             {/* main digit stays centered; the count sits top-right like a superscript */}
-            <Text style={[styles.keyText, { color: used ? colors.gridThin : on ? colors.accent : colors.text }]}>{n}</Text>
+            <Text style={[styles.keyText, { color: used ? colors.disabled : on ? colors.accent : colors.text }]}>{n}</Text>
             {left !== undefined && (
-              <Text style={[styles.sup, { color: used ? colors.gridThin : colors.textMuted }]}>{left}</Text>
+              <Text style={[styles.sup, { color: used ? colors.disabled : colors.textMuted }]}>{left}</Text>
             )}
           </Pressable>
         );

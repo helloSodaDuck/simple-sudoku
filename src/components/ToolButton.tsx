@@ -1,4 +1,4 @@
-// Round icon button used for marker / pencil / erase and the top bar.
+// Icon button used for marker / pencil / erase / hint.
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Text from './AppText';
@@ -10,17 +10,20 @@ type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  // Called when a disabled button is tapped (used to show a helper message).
+  // The button stays tappable for this, but looks and reports as disabled.
+  onDisabledPress?: () => void;
   emphasized?: boolean; // stroke + highlight when its panel is open
   width?: number;
 };
 
-export default function ToolButton({ icon, label, onPress, disabled, emphasized, width = 84 }: Props) {
+export default function ToolButton({ icon, label, onPress, disabled, onDisabledPress, emphasized, width = 84 }: Props) {
   const { colors } = useTheme();
-  const tint = disabled ? colors.gridThin : emphasized ? colors.accent : colors.text;
+  const tint = disabled ? colors.disabled : emphasized ? colors.accent : colors.text;
   return (
     <Pressable
-      onPress={onPress}
-      disabled={disabled}
+      onPress={disabled ? onDisabledPress : onPress}
+      disabled={disabled && !onDisabledPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled, selected: !!emphasized }}
@@ -30,7 +33,7 @@ export default function ToolButton({ icon, label, onPress, disabled, emphasized,
           width,
           backgroundColor: emphasized ? colors.accentSoft : 'transparent',
           borderColor: emphasized ? colors.accent : 'transparent',
-          opacity: pressed ? 0.6 : 1,
+          opacity: pressed && !disabled ? 0.6 : 1,
         },
       ]}
     >

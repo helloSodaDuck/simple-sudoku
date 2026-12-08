@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { AppState, BackHandler, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, BackHandler, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Text from '../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -150,9 +150,27 @@ export default function GameScreen({ initial, onExit }: Props) {
     ]);
   };
 
+  // ---- helper message: a small bubble shown when a disabled button is tapped ----
+  const [helper, setHelper] = useState<string | null>(null);
+  const helperOpacity = useRef(new Animated.Value(0)).current;
+  const helperTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (helperTimer.current) clearTimeout(helperTimer.current);
+  }, []);
+  const showHelper = (message: string) => {
+    setHelper(message);
+    helperOpacity.stopAnimation();
+    Animated.timing(helperOpacity, { toValue: 1, duration: 120, useNativeDriver: true }).start();
+    if (helperTimer.current) clearTimeout(helperTimer.current);
+    helperTimer.current = setTimeout(() => {
+      Animated.timing(helperOpacity, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => setHelper(null));
+    }, 1800);
+  };
+
   const togglePanel = (kind: PanelKind) => {
-    // closing the pencil row with the Pencil button ends the 4-second timer right away
-    if (kind === 'pencil' && panel === 'pencil') cancelPencilTimer();
+    // The 4-second pencil timer ends right away when the player closes the pencil row with
+    // the Pencil button, or taps the Marker button while the timer is running.
+    if ((kind === 'pencil' && panel === 'pencil') || kind === 'marker') cancelPencilTimer();
     setPanel((p) => (p === kind ? null : kind));
   };
 
@@ -172,6 +190,10 @@ export default function GameScreen({ initial, onExit }: Props) {
   const canEdit = sel !== null && !isGiven;
   const toolWidth = prefs.showHint ? 76 : 84; // 4 buttons must fit on narrow phones
   const hasContent = cellValue !== 0 || cellNotes !== 0;
+  // Why marker / pencil / erase are disabled right now (null = a reason specific to each button)
+  const lockReason = sel === null ? 'Select a game square' : isGiven ? 'Cannot edit game-generated square' : null;
+  const pencilBlocked = lockReason ?? (cellValue !== 0 ? 'This square already has a number' : null);
+  const eraseBlocked = lockReason ?? (!hasContent ? 'Nothing to erase in this square' : null);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -196,14 +218,15 @@ export default function GameScreen({ initial, onExit }: Props) {
         <View style={{ width: boardSize + 4 }}>
           {/* undo / redo, directly above the grid. Redo only appears when there is something to redo. */}
           <View style={styles.historyRow}>
+            {/* Undo is always shown; when there's nothing to undo it looks disabled */}
             <Pressable
-              onPress={() => dispatch({ type: 'UNDO' })}
-              disabled={game.past.length === 0}
+              onPress={() => (game.past.length ? dispatch({ type: 'UNDO' }) : showHelper('Nothing to undo yet'))}
               style={styles.historyBtn}
               accessibilityLabel="Undo"
+              accessibilityState={{ disabled: game.past.length === 0 }}
             >
-              <MaterialCommunityIcons name="undo" size={24} color={game.past.length ? colors.text : colors.gridThin} />
-              <Text style={{ color: game.past.length ? colors.text : colors.gridThin }}>Undo</Text>
+              <MaterialCommunityIcons name="undo" size={24} color={game.past.length ? colors.text : colors.disabled} />
+              <Text style={{ color: game.past.length ? colors.text : colors.disabled }}>Undo</Text>
             </Pressable>
             {/* Redo's slot is always reserved (just invisible when unavailable) so Undo never moves */}
             <Pressable
@@ -232,40 +255,46 @@ export default function GameScreen({ initial, onExit }: Props) {
           />
 
           {/* marker / pencil / erase (+ hint on the right when enabled), just under the grid.
-              The group is centered, so turning Hint on shifts the other three a little left.
-              Marker/pencil/erase are disabled until a cell is chosen and hidden for givens;
-              hidden buttons keep their space so nothing slides around. */}
+              All buttons are always shown. Disabled ones explain why when tapped.
+              The group is centered, so turning Hint on shifts the other three a little left. */}
           <View style={[styles.tools, { gap: prefs.showHint ? 8 : 20 }]}>
-            {isGiven ? (
-              <>
-                <View style={{ width: toolWidth }} />
-                <View style={{ width: toolWidth }} />
-              </>
-            ) : (
-              <>
-                <ToolButton
-                  icon="marker"
-                  label="Marker"
-                  width={toolWidth}
-                  onPress={() => togglePanel('marker')}
-                  disabled={!canEdit}
-                  emphasized={panel === 'marker'}
-                />
-                <ToolButton
-                  icon="pencil"
-                  label="Pencil"
-                  width={toolWidth}
-                  onPress={() => togglePanel('pencil')}
-                  disabled={!canEdit || cellValue !== 0}
-                  emphasized={panel === 'pencil'}
-                />
-              </>
+            {helper && (
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.helperWrap, { opacity: helperOpacity }]}
+                accessibilityLiveRegion="polite"
+              >
+                <View style={[styles.helper, { backgroundColor: colors.text }]}>
+                  <Text style={[styles.helperText, { color: colors.surface }]}>{helper}</Text>
+                </View>
+              </Animated.View>
             )}
-            {canEdit && hasContent ? (
-              <ToolButton icon="eraser" label="Erase" width={toolWidth} onPress={() => setConfirmErase(true)} />
-            ) : (
-              <View style={{ width: toolWidth }} />
-            )}
+            <ToolButton
+              icon="marker"
+              label="Marker"
+              width={toolWidth}
+              onPress={() => togglePanel('marker')}
+              disabled={lockReason !== null}
+              onDisabledPress={() => lockReason && showHelper(lockReason)}
+              emphasized={panel === 'marker'}
+            />
+            <ToolButton
+              icon="pencil"
+              label="Pencil"
+              width={toolWidth}
+              onPress={() => togglePanel('pencil')}
+              disabled={pencilBlocked !== null}
+              onDisabledPress={() => pencilBlocked && showHelper(pencilBlocked)}
+              emphasized={panel === 'pencil'}
+            />
+            <ToolButton
+              icon="eraser"
+              label="Erase"
+              width={toolWidth}
+              onPress={() => setConfirmErase(true)}
+              disabled={eraseBlocked !== null}
+              onDisabledPress={() => eraseBlocked && showHelper(eraseBlocked)}
+            />
             {prefs.showHint && (
               <ToolButton
                 icon="lightbulb-on-outline"
@@ -273,6 +302,7 @@ export default function GameScreen({ initial, onExit }: Props) {
                 width={toolWidth}
                 onPress={revealHint}
                 disabled={game.completed || !game.values.includes(0)}
+                onDisabledPress={() => showHelper('No empty squares left')}
               />
             )}
           </View>
@@ -333,5 +363,20 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     minHeight: 80,
   },
+  helperWrap: {
+    position: 'absolute',
+    top: -30, // floats just above the buttons, over the bottom edge of the grid
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  helper: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    elevation: 4,
+  },
+  helperText: { fontSize: 13, fontWeight: '600' },
   numberArea: { minHeight: 70, paddingTop: 8 },
 });

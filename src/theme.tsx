@@ -18,6 +18,7 @@ export type Colors = {
   hintFlash: string; // flashes on a cell revealed by a hint
   selected: string; // selected square
   gridThin: string;
+  disabled: string; // disabled buttons: muted but still clearly visible
   gridThick: string;
   accent: string;
   accentSoft: string;
@@ -39,6 +40,7 @@ const light: Colors = {
   hintFlash: '#F6CF5A',
   selected: '#B9CFF3',
   gridThin: '#C5CBD3',
+  disabled: '#9AA3AE',
   gridThick: '#3A4350',
   accent: '#2251C4',
   accentSoft: '#DCE6FA',
@@ -60,6 +62,7 @@ const dark: Colors = {
   hintFlash: '#8A6A12',
   selected: '#3E5072',
   gridThin: '#454A52',
+  disabled: '#6B727B',
   gridThick: '#A3A9B1',
   accent: '#8AB4F8',
   accentSoft: '#33405A',
